@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgroMarket Modern</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', sans-serif; }
+        body { background: #f8fafc; color: #1e293b; }
+        
+        /* 1. ANIMATED COVER / SPLASH SCREEN */
+        #cover-page {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100vh;
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            display: flex; flex-direction: column; justify-content: center; align-items: center;
+            z-index: 9999; transition: transform 0.8s ease-in-out;
+        }
+        .moving-logo {
+            font-size: 4rem; animation: bounce & spin 2s infinite alternate; cursor: pointer;
+        }
+        @keyframes bounce {
+            0% { transform: translateY(0) scale(1); }
+            100% { transform: translateY(-20px) scale(1.1); }
+        }
+        .enter-btn {
+            margin-top: 2rem; padding: 0.75rem 2rem; background: white; color: #059669;
+            border: none; border-radius: 25px; font-weight: bold; font-size: 1.2rem;
+            cursor: pointer; box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+        }
+
+        /* 2. MAIN LAYOUT */
+        header { background: #0f172a; color: white; padding: 1rem 2rem; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; }
+        header h1 { color: #34d399; }
+        nav button { background: none; border: none; color: #cbd5e1; margin-left: 1rem; font-size: 1rem; cursor: pointer; padding: 0.5rem; }
+        nav button:hover, nav button.active { color: #34d399; font-weight: bold; }
+
+        .page { display: none; max-width: 1200px; margin: 2rem auto; padding: 0 1rem; }
+        .page.active { display: block; }
+
+        /* Role Badge */
+        .role-section { background: #e2e8f0; padding: 0.5rem 1rem; border-radius: 20px; display: flex; gap: 1rem; align-items: center; }
+        select { padding: 0.25rem; border-radius: 5px; }
+
+        /* Grid Produk & Katalog */
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.5rem; margin-top: 1rem; }
+        .card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; display: flex; flex-direction: column; justify-content: space-between; }
+        .card img { width: 100%; height: 200px; object-fit: cover; }
+        .card-body { padding: 1.25rem; }
+        .price { color: #10b981; font-weight: bold; font-size: 1.2rem; margin: 0.5rem 0; }
+        .btn { background: #10b981; color: white; border: none; width: 100%; padding: 0.6rem; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn:hover { background: #059669; }
+
+        /* Keranjang & Form */
+        .flex-container { display: grid; grid-template-columns: 2fr 1fr; gap: 2rem; }
+        @media (max-width: 768px) { .flex-container { grid-template-columns: 1fr; } }
+        .box { background: white; padding: 1.5rem; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        
+        /* Table Monitoring */
+        table { width: 100%; border-collapse: collapse; margin-top: 1rem; background: white; }
+        th, td { padding: 0.75rem; text-align: left; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f1f5f9; }
+    </style>
+</head>
+<body>
+
+    <div id="cover-page">
+        <div class="moving-logo">🌾🛒</div>
+        <h1 style="color: white; margin-top: 1rem; font-size: 2.5rem;">AgroMarket</h1>
+        <p style="color: #d1fae5;">Marketplace Pertanian & Pangan Modern</p>
+        <button class="enter-btn" onclick="masukKeMarketplace()">Masuk ke Aplikasi</button>
+    </div>
+
+    <header>
+        <h1 onclick="bukaHalaman('home')" style="cursor:pointer;">AgroMarket</h1>
+        <nav>
+            <button onclick="bukaHalaman('home')" id="nav-home" class="active">Beranda</button>
+            <button onclick="bukaHalaman('katalog')" id="nav-katalog">Katalog</button>
+            <button onclick="bukaHalaman('keranjang')" id="nav-keranjang">Keranjang (<span id="cart-count">0</span>)</button>
+            <button onclick="bukaHalaman('akun')" id="nav-akun">Manajemen & Monitor</button>
+        </nav>
+        <div class="role-section">
+            <label>Mode Akses:</label>
+            <select id="role-selector" onchange="gantiRole()">
+                <option value="pembeli">Pembeli</option>
+                <option value="penjual">Penjual / Admin</option>
+            </select>
+        </div>
+    </header>
+
+    <div id="page-home" class="page active">
+        <div style="background: linear-gradient(to right, #34d399, #059669); color: white; padding: 3rem; border-radius: 12px; margin-bottom: 2rem;">
+            <h2>Selamat Datang Pembeli & Penjual Cerdas!</h2>
+            <p>Dapatkan suplai pertanian langsung dari produsen terbaik.</p>
+        </div>
+        <h2>Produk Unggulan</h2>
+        <div class="grid" id="produk-home"></div>
+    </div>
+
+    <div id="page-katalog" class="page">
+        <h2>Katalog Lengkap Produk</h2>
+        <div class="grid" id="produk-katalog"></div>
+    </div>
+
+    <div id="page-keranjang" class="page">
+        <h2>Keranjang Belanja</h2>
+        <div class="flex-container" style="margin-top: 1rem;">
+            <div class="box" id="item-keranjang">
+                </div>
+            <div class="box">
+                <h3>Ringkasan & Pembayaran</h3>
+                <hr style="margin: 1rem 0;">
+                <p style="font-size: 1.2rem; font-weight: bold; margin-bottom: 1rem;">Total: <span id="total-harga">Rp 0</span></p>
+                
+                <label style="display:block; margin-bottom: 0.5rem; font-weight: bold;">Pilih Metode Pembayaran:</label>
+                <select id="metode-pembayaran" style="width: 100%; padding: 0.5rem; margin-bottom: 1.5rem;">
+                    <option value="QRIS / wondr BNI">QRIS (wondr by BNI)</option>
+                    <option value="Transfer Bank Virtual Account">Transfer Bank (VA)</option>
+                    <option value="Saldo Crypto (Indodax)">E-Wallet / Crypto (Indodax)</option>
+                </select>
+                
+                <button class="btn" style="background:#059669;" onclick="prosesCheckout()">Bayar Sekarang</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-akun" class="page">
+        <div id="view-pembeli-info" class="box">
+            <h3>Informasi Akun Pembeli</h3>
+            <p style="margin-top: 1rem;">Anda masuk sebagai <strong>Pembeli Umum</strong>. Silakan jelajahi halaman Home atau Katalog untuk mulai berbelanja produk.</p>
+        </div>
+
+        <div id="view-penjual-dashboard" style="display: none;">
+            <div class="flex-container">
+                <div class="box">
+                    <h3>Tambah Produk Jualan Baru</h3>
+                    <form id="form-tambah-produk" style="margin-top:1rem;">
+                        <input type="text" id="p-nama" placeholder="Nama Produk" required style="width:100%; padding:0.5rem; margin-bottom:0.5rem;">
+                        <input type="number" id="p-harga" placeholder="Harga (Rp)" required style="width:100%; padding:0.5rem; margin-bottom:0.5rem;">
+                        <input type="text" id="p-kategori" placeholder="Kategori (Contoh: Alat, Benih)" required style="width:100%; padding:0.5rem; margin-bottom:0.5rem;">
+                        <input type="url" id="p-gambar" placeholder="Link Gambar URL (Opsional)" style="width:100%; padding:0.5rem; margin-bottom:0.5rem;">
+                        <textarea id="p-deskripsi" placeholder="Deskripsi Lengkap" required style="width:100%; padding:0.5rem; margin-bottom:0.5rem;" rows="3"></textarea>
+                        <button type="submit" class="btn">Posting Barang</button>
+                    </form>
+                </div>
+                
+                <div class="box" style="background: #0f172a; color: white;">
+                    <h3>Status Toko</h3>
+                    <p style="margin-top: 1rem; color: #34d399; font-size: 1.5rem; font-weight: bold;">Toko Aktif</p>
+                    <p style="font-size: 0.9rem; color: #94a3b8; margin-top: 0.5rem;">Gunakan panel di bawah untuk memantau pesanan masuk secara real-time.</p>
+                </div>
+            </div>
+
+            <div class="box" style="margin-top: 2rem;">
+                <h3>📊 LIVE MONITORING PENJUALAN (DATABASE)</h3>
+                <table id="tabel-monitoring">
+                    <thead>
+                        <tr>
+                            <th>ID Transaksi</th>
+                            <th>Nama Produk</th>
+                            <th>Harga</th>
+                            <th>Jumlah</th>
+                            <th>Total Bayar</th>
+                            <th>Metode Pembayaran</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-monitoring">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let keranjang = [];
+        let dataProdukGlobal = [];
+
+        function masukKeMarketplace() {
+            document.getElementById('cover-page').style.transform = 'translateY(-100vh)';
+            muatSemuaData();
+        }
+
+        function bukaHalaman(namaHalaman) {
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            
+            document.getElementById(`page-${namaHalaman}`).classList.add('active');
+            document.getElementById(`nav-${namaHalaman}`).classList.add('active');
+            
+            if (namaHalaman === 'akun') muatDataMonitoring();
+        }
+
+        function gantiRole() {
+            const role = document.getElementById('role-selector').value;
+            if (role === 'penjual') {
+                document.getElementById('view-pembeli-info').style.display = 'none';
+                document.getElementById('view-penjual-dashboard').style.display = 'block';
+                muatDataMonitoring();
+            } else {
+                document.getElementById('view-pembeli-info').style.display = 'block';
+                document.getElementById('view-penjual-dashboard').style.display = 'none';
+            }
+        }
+
+        async function muatSemuaData() {
+            const res = await fetch('/api/produk');
+            dataProdukGlobal = await res.json();
+            
+            const formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+            
+            // Render ke Home & Katalog
+            const homeContainer = document.getElementById('produk-home');
+            const katalogContainer = document.getElementById('produk-katalog');
+            homeContainer.innerHTML = '';
+            katalogContainer.innerHTML = '';
+
+            dataProdukGlobal.forEach(p => {
+                const cardHTML = `
+                    <div class="card">
+                        <img src="${p.gambar}" alt="${p.nama}">
+                        <div class="card-body">
+                            <span style="font-size:0.8rem; background:#e2e8f0; padding:0.2rem 0.5rem; border-radius:10px;">${p.kategori}</span>
+                            <h3 style="margin-top:0.5rem;">${p.nama}</h3>
+                            <p class="price">${formatter.format(p.harga)}</p>
+                            <p style="font-size:0.85rem; color:#64748b; margin-bottom:1rem;">${p.deskripsi}</p>
+                            <button class="btn" onclick="tambahKeKeranjang(${p.id})">🛒 Tambah</button>
+                        </div>
+                    </div>
+                `;
+                katalogContainer.innerHTML += cardHTML;
+                homeContainer.innerHTML += cardHTML; // Di aplikasi nyata ini bisa difilter untuk produk unggulan saja
+            });
+        }
+
+        function tambahKeKeranjang(id) {
+            const produk = dataProdukGlobal.find(p => p.id === id);
+            const itemDiKeranjang = keranjang.find(item => item.id === id);
+            
+            if (itemDiKeranjang) {
+                itemDiKeranjang.jumlah++;
+            } else {
+                keranjang.push({ ...produk, jumlah: 1 });
+            }
+            updateKeranjangUI();
+            alert(`${produk.nama} dimasukkan ke keranjang!`);
+        }
+
+        function updateKeranjangUI() {
+            document.getElementById('cart-count').innerText = keranjang.reduce((sum, item) => sum + item.jumlah, 0);
+            const container = document.getElementById('item-keranjang');
+            const totalSpan = document.getElementById('total-harga');
+            const formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+            
+            if (keranjang.length === 0) {
+                container.innerHTML = '<p>Keranjang Anda kosong.</p>';
+                totalSpan.innerText = 'Rp 0';
+                return;
+            }
+
+            container.innerHTML = '';
+            let total = 0;
+            keranjang.forEach(item => {
+                total += item.harga * item.jumlah;
+                container.innerHTML += `
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; border-bottom:1px solid #f1f5f9; padding-bottom:0.5rem;">
+                        <div>
+                            <h4>${item.nama}</h4>
+                            <p style="color:#64748b;">${formatter.format(item.harga)} x ${item.jumlah}</p>
+                        </div>
+                        <strong style="color:#10b981;">${formatter.format(item.harga * item.jumlah)}</strong>
+                    </div>
+                `;
+            });
+            totalSpan.innerText = formatter.format(total);
+        }
+
+        async function prosesCheckout() {
+            if (keranjang.length === 0) return alert('Keranjang masih kosong!');
+            const metode_bayar = document.getElementById('metode-pembayaran').value;
+
+            const res = await fetch('/api/checkout', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ keranjang, metode_bayar })
+            });
+
+            const hasil = await res.json();
+            if (hasil.success) {
+                alert(`Pembayaran Menggunakan [${metode_bayar}] Berhasil Disimulasikan! Transaksi dicatat ke database.`);
+                keranjang = [];
+                updateKeranjangUI();
+                bukaHalaman('home');
+            }
+        }
+
+        async function muatDataMonitoring() {
+            const res = await fetch('/api/monitoring');
+            const data = await res.json();
+            const tbody = document.getElementById('data-monitoring');
+            const formatter = new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', minimumFractionDigits: 0 });
+            
+            tbody.innerHTML = '';
+            data.forEach(x => {
+                tbody.innerHTML += `
+                    <tr>
+                        <td>#TRX-${x.id}</td>
+                        <td><strong>${x.produk_nama}</strong></td>
+                        <td>${formatter.format(x.harga)}</td>
+                        <td>${x.jumlah}</td>
+                        <td style="color:#059669; font-weight:bold;">${formatter.format(x.total)}</td>
+                        <td><span style="background:#e0f2fe; padding:0.2rem 0.5rem; border-radius:4px; font-size:0.85rem;">${x.metode_bayar}</span></td>
+                        <td><strong style="color:#10b981;">${x.status}</strong></td>
+                    </tr>
+                `;
+            });
+        }
+
+        // Handler tambah barang baru
+        document.getElementById('form-tambah-produk').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const data = {
+                nama: document.getElementById('p-nama').value,
+                harga: parseInt(document.getElementById('p-harga').value),
+                kategori: document.getElementById('p-kategori').value,
+                gambar: document.getElementById('p-gambar').value,
+                deskripsi: document.getElementById('p-deskripsi').value,
+            };
+
+            const res = await fetch('/api/produk', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            
+            if (res.ok) {
+                alert('Produk baru berhasil disimpan ke database!');
+                document.getElementById('form-tambah-produk').reset();
+                muatSemuaData();
+            }
+        });
+    </script>
+</body>
+</html>
